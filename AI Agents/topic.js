@@ -4,12 +4,12 @@ import fs from "fs"
 
 async function topic(taksUser) {
     const ai = new GoogleGenAI({
-        apiKey: "YOUR_API_KEY",
+        apiKey: "Your-API-KEY",
     });
 
     async function search_in_google(task) {
         const ai = new GoogleGenAI({
-            apiKey: "YOUR_API_KEY",
+            apiKey: "Your-API-KEY",
         });
         try {
             const interaction = await ai.interactions.create({
@@ -48,13 +48,15 @@ async function topic(taksUser) {
             });
             const lines = text.trim().split(/\r?\n+/);
             let allchats = [];
+            let hasError = false;
             for (const line of lines) {
                 try {
-                    console.log(line);
                     const res = JSON.parse(line);
                     allchats.push(res);
                 } catch (error) {
                     console.log("Invalid JSON For tool:", line);
+                    hasError = true;
+                    break
                 }
             }
             let finished = false;
@@ -82,23 +84,29 @@ async function topic(taksUser) {
                     } else if (allchat.type === "output") {
                         const folderPath = "../../TopicExplain";
                         await fs.promises.mkdir(folderPath, { recursive: true });
-                        const fileNames = `${folderPath}/topic_${Date.now()}.text`;
+                        const fileNames = `${folderPath}/${taksUser.topic || "Topic"}.text`;
                         fs.writeFileSync(fileNames, "", "utf-8");
                         fs.appendFileSync(fileNames, allchat.output + "\n", "utf-8");
-                        console.log("File created and data appended!");
                         finished = true;
                         break;
                     }
                 } catch (error) {
+                    hasError = true;
                     console.log("Action Error:", error.message);
                 }
             }
             if (finished) {
-                return "User Topic file was create taks done complete"
+                return `${taksUser} this topic file was successfully created in user desktop in Topic Folder`
+                break;
+            }
+            if (hasError) {
+                return `Failed to create ${taksUser} topic file`
                 break;
             }
         } catch (error) {
+            hasError = true;
             console.log("Action Error:", error.message);
+            break;
         }
     }
 }
