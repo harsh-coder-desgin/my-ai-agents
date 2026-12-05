@@ -4,7 +4,7 @@ import fs from "fs"
 async function interviewque(userInput) {
 
     const ai = new GoogleGenAI({
-        apiKey: "Your-api-key",
+        apiKey: "Your-API-Key",
     });
 
     async function generateQuestions(userInput) {
@@ -70,7 +70,7 @@ async function interviewque(userInput) {
     const questionTaskId = await generateQuestions(userInput);
 
     console.log("Generating questions...");
-    
+
     const questions = await getTaskResult(questionTaskId);
     const fileNames = `../../interview_prepare/questions_${Date.now()}.txt`;
 

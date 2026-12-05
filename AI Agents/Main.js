@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import readline from "node:readline";
 import topic from "./topic.js"
+import interviewque from "./interview_que.js"
 
 const ai = new GoogleGenAI({
   apiKey: "Your-API-KEY",
@@ -19,11 +20,14 @@ You are a Main AI Agent responsible for managing and executing user requests thr
 
 ## Available Tools
 1. Topic
-   - This tool explain any topic and create file of topic explain.
-   
+- This tool explain any topic and create file of topic explain.
+
 2. newtodo
-   - Creates a new todo or task.
-   
+- Creates a new todo or task.
+
+3. interviewque
+- Generates interview questions and interview ans in file.
+
 ## Tool Calling Rules
 When a user requests something that requires a tool:
    
@@ -75,10 +79,11 @@ For normal responses:
 Do not use Markdown code fences around JSON.
 Do not return multiple JSON objects.
 Do not include explanations outside the JSON object.
-`
+`;
 
 const tools = {
   "Topic": topic,
+  "interviewque": interviewque,
 }
 
 const rl = readline.createInterface({
