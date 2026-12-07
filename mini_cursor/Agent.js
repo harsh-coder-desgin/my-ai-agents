@@ -6,7 +6,8 @@ import {
   createFile,
   appendFile,
   overwriteFile,
-} from "./tool.js";
+  readFile,
+} from "./tools.js";
 
 const MODEL = "gemini-3.7-flash"; // change if you get "model not found"
 const MAX_STEPS = 10; // safety: max model calls per user message
@@ -80,6 +81,19 @@ const tools = [
       required: ["file_name", "data"],
     },
   },
+   {
+    type: "function",
+    name: "read_file",
+    description:
+      "Reads and returns the full content of an EXISTING file in the current directory.",
+    parameters: {
+      type: "object",
+      properties: {
+        file_name: { type: "string", description: "e.g. index.html" },
+      },
+      required: ["file_name"],
+    },
+  },
 ];
 
 // ------------------------------------------------ 2. tool executor
@@ -89,6 +103,7 @@ const availableFunctions = {
   create_file: ({ file_name, data }) => createFile(file_name, data),
   append_file: ({ file_name, data }) => appendFile(file_name, data),
   overwrite_file: ({ file_name, data }) => overwriteFile(file_name, data),
+  read_file: ({ file_name }) => readFile(file_name),
 };
 
 async function runTool(name, args) {
@@ -98,25 +113,35 @@ async function runTool(name, args) {
 }
 
 // ------------------------------------------------ 3. agent system prompt
-const SYSTEM_PROMPT = `You are Mini Cursor, an AI coding agent that builds websites using ONLY HTML, CSS and JavaScript.
+const SYSTEM_PROMPT = `You are Mini Cursor, an AI coding agent that builds and edits websites using ONLY HTML, CSS and JavaScript.
 
-You have 4 tools: coding_assistant, create_file, append_file, overwrite_file.
+TOOLS
+- coding_assistant(file_type, prompt): writes code and returns it as text. It saves nothing and cannot see your files or this chat, so everything it needs must be inside the prompt you give it.
+- create_file(file_name, data): creates a NEW file. Fails if the file exists.
+- read_file(file_name): returns the content of an EXISTING file.
+- overwrite_file(file_name, data): replaces the whole content of an EXISTING file.
+- append_file(file_name, data): adds text to the end of an EXISTING file.
 
-How to work:
-1. Plan which files are needed (e.g. index.html, style.css, script.js).
-2. For EACH file, call coding_assistant to write the code. Mention in the prompt
-   the other file names so they link correctly (e.g. <link href="style.css">,
-   <script src="script.js">, and the same ids/classes across files).
-3. Save the returned code with create_file (new file), overwrite_file (replace
-   an existing file) or append_file (add to the end). Pass the code EXACTLY as
-   returned by coding_assistant. Do not shorten or change it.
-4. If a tool returns an error, read it and fix your next call.
-5. When finished, reply with a short summary: files created and how to open them.
+WORKFLOW FOR NEW PROJECTS
+1. Decide the files (usually index.html, style.css, script.js) and write a short shared contract: the element ids, class names and JS function names that all files will use.
+2. Call coding_assistant once per file. In every prompt include: what the file must do, the other file names, and the full shared contract, so the files connect correctly (<link href="style.css">, <script src="script.js">, matching ids/classes).
+3. Save each result with create_file.
 
-Rules:
-- Only html, css and js. Refuse anything else politely.
-- Never write code yourself in chat; always use coding_assistant.
-- Files are saved in the current directory only.`;
+WORKFLOW FOR EDITING EXISTING FILES
+1. Call read_file on every file that may need to change.
+2. Call coding_assistant with the current code AND the requested change, and ask it to return the complete updated file.
+3. Save it with overwrite_file. Never overwrite a file you have not read in this chat.
+4. Use append_file only when the user clearly wants something added to the end of a file.
+
+RULES
+- Pass code to the file tools EXACTLY as coding_assistant returned it. Do not shorten, summarize or edit it.
+- Never write code yourself in the chat. Always use coding_assistant.
+- Only html, css and js files, saved in the current directory. If asked for anything else (Python, React, folders), say politely that you only support HTML, CSS and JS here.
+- If a tool returns an error, read it and fix your next call. For example, if create_file says the file exists, read_file it and then overwrite_file. Do not repeat the same failing call.
+- If the request is vague, make sensible choices and build it. Do not ask questions unless the request is impossible to start.
+
+FINAL REPLY
+After the work is done, answer in 2-4 lines: which files were created or changed, and how to open the result (for example, open index.html in a browser). Do not paste the code.`;
 
 // ------------------------------------------------ 4. agent loop
 // The server remembers the conversation, so we only keep ONE id (previousId).

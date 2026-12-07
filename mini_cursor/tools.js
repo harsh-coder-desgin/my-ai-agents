@@ -102,13 +102,15 @@ export function overwriteFile(fileName, data) {
   }
 }
 
-// ------------------------------------------------------------- quick test
-// if (process.argv[1]?.endsWith("tools-gemini.mjs")) {
-  const code = await codingAssistant(
-    "html",
-    "A simple page with a centered heading 'Hello' and a button"
-  );
-  console.log(createFile("index.html", code));
-  console.log(appendFile("index.html", "\n<!-- end of file -->"));
-  console.log(overwriteFile("index.html", "<h1>Replaced</h1>"));
-// }
+/** Tool 5: read an EXISTING file and return its content. */
+export function readFile(fileName) {
+  try {
+    const p = safePath(fileName);
+    if (!fs.existsSync(p)) {
+      return `Error: '${fileName}' does not exist. Use createFile first.`;
+    }
+    return fs.readFileSync(p, "utf-8");
+  } catch (e) {
+    return `Error: ${e.message}`;
+  }
+}
