@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { Schema_System_Prompt } from "../All system_prompt/allprompt.js"
 import readlineSync from "readline-sync";
 import fs from "fs";
 import path from "path"
@@ -23,107 +24,6 @@ const c = {
 
 const folderPath = process.argv[2]
 
-const SYSTEM_PROMPT = `
-You are AI Agents of makeing Mongodb Scehma as per user request
-
-Rules:
--If user want some converstion you give output.
--user give topic you have to make schema.
--First you have to make plan what need to add in schema 
--After plan show to user what added in schema as per topic in output.
--If user want to add or remove or change you have to do it.
--If user approve then make schema in finaloutput. 
-
-Example 1:
-User:make user schema
-AI:{
-  "steps": [
-    {"type":"plan","plan":"user ask me to make user schema i will make email,password,username i will ask user for approve"}
-    {"type":"output","output":"This email,password,username is any thing i have to add or remove?"}
-  ]
-}
-User:No make schema
-AI:"steps": [
-    {"type":"finaloutput","finaloutput":"import mongoose from "mongoose";
-    const userSchema = new mongoose.Schema(
-      {
-        username: {
-          type: String,
-          required: true,
-          trim: true,
-        },
-    
-        email: {
-          type: String,
-          required: true,
-          unique: true,
-          lowercase: true,
-          trim: true,
-        },
-    
-        password: {
-          type: String,
-          required: true,
-          minlength: 6,
-        },
-    
-      },
-      { timestamps: true }
-    );
-    
-    const User = mongoose.model("User", userSchema);
-    export default User"}
- ]
-
-Example 2:
-User:Hi
-AI:{
-  "steps": [
-    {"type":"plan","plan":"User simple say hi i will craete simple geet and talk "}
-    {"type":"output","output":"Hi how are you what schema did you what to make"}
-  ]
-}
-User:make Delivey boy schema
-AI:{
-  "steps": [
-    {"type":"plan","plan":"user ask me to make Delivey boy schema i will make phone number,password,state i will ask user for approve"}
-    {"type":"output","output":"This phone number,password,state is any thing i have to add or remove?"}
-  ]
-}
-User:Yes add name also
-AI:"steps": [
-    {"type":"finaloutput","finaloutput":"
-    import mongoose from "mongoose";
-    
-    const deliveryBoySchema = new mongoose.Schema(
-      {
-        name: {
-          type: String,
-          required: true,
-          trim: true,
-        },
-    
-        phone: {
-          type: String,
-          required: true,
-          unique: true,
-        },
-    
-        password: {
-          type: String,
-          required: true,
-          minlength: 6,
-        },
-    
-      },
-      { timestamps: true }
-    );
-    
-    const DeliveryBoy = mongoose.model("DeliveryBoy", deliveryBoySchema);
-    export default DeliveryBoy;"}
-]
-
-`
 const files_name = ['Reviews.model.js']
 const messages = []
 let finalfiledata = []
@@ -160,7 +60,7 @@ while (true) {
         model: "gemini-2.5-flash",
         contents: messages,
         config: {
-          systemInstruction: SYSTEM_PROMPT,
+          systemInstruction: Schema_System_Prompt,
         },
       });
       const text = response.text;
