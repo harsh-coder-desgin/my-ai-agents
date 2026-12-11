@@ -11,7 +11,7 @@ import {
 
 const MODEL = "gemini-3.5-flash-lite"; // change if you get "model not found"
 const MAX_STEPS = 10; // safety: max model calls per user message
-
+const toolLog = []
 const ai = new GoogleGenAI({ apiKey:"YOUR_API_KEY"}); // reads GEMINI_API_KEY
 
 // ------------------------------------------------ 1. tool declarations
@@ -170,6 +170,7 @@ async function runAgent(userText) {
     for (const call of calls) {
       console.log(`  🔧 ${call.name}(${preview(call.arguments)})`);
       const result = await runTool(call.name, call.arguments);
+      toolLog.push({"name":call.name, "args":call.arguments})
       console.log(`     ↳ ${String(result).split("\n")[0].slice(0, 80)}`);
 
       functionResults.push({
@@ -192,24 +193,50 @@ function preview(args = {}) {
 }
 
 // ------------------------------------------------ 5. chat CLI
-async function main() {
-  const rl = readline.createInterface({ input: stdinStream, output: stdoutStream });
+// async function main() {
+//   const rl = readline.createInterface({ input: stdinStream, output: stdoutStream });
 
-  console.log("Mini Cursor ready. Type what you want to build (or 'exit').\n");
+//   console.log("Mini Cursor ready. Type what you want to build (or 'exit').\n");
 
-  while (true) {
-    const userText = (await rl.question("You > ")).trim();
-    if (!userText) continue;
-    if (userText.toLowerCase() === "exit") break;
+//   while (true) {
+//     const userText = (await rl.question("You > ")).trim();
+//     if (!userText) continue;
+//     if (userText.toLowerCase() === "exit") break;
 
-    try {
-      const answer = await runAgent(userText);
-      console.log(`\nAgent > ${answer}\n`);
-    } catch (e) {
-      console.log(`\nError: ${e.message}\n`);
-    }
+//     try {
+//       const answer = await runAgent(userText);
+//       console.log(`\nAgent > ${answer}\n`);
+//     } catch (e) {
+//       console.log(`\nError: ${e.message}\n`);
+//     }
+//   }
+//   rl.close();
+// }
+
+// main();
+
+// This is evals test case
+const cases = [
+  {
+    task: "make simple heading in html hello world only",
+    check: ["index.html"],   // required order
+  },
+];
+
+for (const c of cases) {
+  await main(c.task);
+
+  const created = toolLog
+    .filter((t) => t.name === "create_file")
+    .map((t) => t.args.file_name);
+
+  let last = -1;
+  for (const file of c.check) {
+    const pos = created.indexOf(file);
+    if (pos === -1) console.log("FAIL:", file, "missing");
+    else if (pos < last) console.log("FAIL:", file, "wrong order");
+    else console.log("PASS:", file);
+    last = pos;
   }
-  rl.close();
 }
-
-main();
+// main("make simple heading in html hello world and css pure");
