@@ -215,6 +215,19 @@ function preview(args = {}) {
 
 // main();
 
+async function main(userText) {
+  console.log("Mini Cursor ready. Type what you want to build (or 'exit').\n");
+  while (true) {
+    try {
+      const answer = await runAgent(userText);
+      console.log(`\nAgent > ${answer}\n`);
+      break;
+    } catch (e) {
+      console.log(`\nError: ${e.message}\n`);
+    }
+  }
+}
+
 // This is evals test case
 const cases = [
   {
