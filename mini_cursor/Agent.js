@@ -231,25 +231,61 @@ async function main(userText) {
 // This is evals test case
 const cases = [
   {
-    task: "make simple heading in html hello world only",
-    check: ["index.html"],   // required order
+    task: "use the coding assistant to generate a javascript script that logs hello world, save it as script.js, then read it back",
+    check: ["script.js"],
+    tools: ["coding_assistant", "create_file", "read_file"],
+  },
+  {
+    task: "use the coding assistant to generate css that centers a heading with a blue background, save it as style.css, then read it back",
+    check: ["style.css"],
+    tools: ["coding_assistant", "create_file", "read_file"],
   },
 ];
 
+let score = 0;
+let total = 0;
+
 for (const c of cases) {
+  toolLog.length = 0;
   await main(c.task);
 
+  console.log(`\nTask: ${c.task}`);
+
+  // 1) File creation order
   const created = toolLog
     .filter((t) => t.name === "create_file")
     .map((t) => t.args.file_name);
 
   let last = -1;
   for (const file of c.check) {
+    total++;
     const pos = created.indexOf(file);
-    if (pos === -1) console.log("FAIL:", file, "missing");
-    else if (pos < last) console.log("FAIL:", file, "wrong order");
-    else console.log("PASS:", file);
+    if (pos === -1) console.log("FAIL file:", file, "missing");
+    else if (pos < last) console.log("FAIL file:", file, "wrong order");
+    else {
+      console.log("PASS file:", file);
+      score++;
+    }
     last = pos;
   }
+
+  // 2) Tool order, line by line
+  c.tools.forEach((expected, i) => {
+    total++;
+    const actual = toolLog[i]?.name;
+    if (actual === expected) {
+      score++;
+      console.log(`PASS tool #${i + 1}: ${expected}`);
+    } else {
+      console.log(`FAIL tool #${i + 1}: expected "${expected}", got "${actual ?? "none"}"`);
+    }
+  });
+
+  // 3) Extra tool calls
+  if (toolLog.length > c.tools.length) {
+    const extra = toolLog.slice(c.tools.length).map((t) => t.name);
+    console.log("WARN extra tools used:", extra.join(", "));
+  }
 }
-// main("make simple heading in html hello world and css pure");
+
+console.log(`\nScore: ${score}/${total}`);
